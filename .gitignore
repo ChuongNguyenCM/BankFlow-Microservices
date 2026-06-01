@@ -1,0 +1,58 @@
+# Java / Maven / Spring Boot
+target/
+build/
+*.class
+*.jar
+*.war
+*.ear
+!.mvn/wrapper/maven-wrapper.jar
+!backend/.mvn/wrapper/maven-wrapper.jar
+
+# Node / Angular
+node_modules/
+dist/
+out-tsc/
+.angular/
+coverage/
+.nyc_output/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+application-local.properties
+application-*.local.properties
+*.keystore
+*.p12
+*.pem
+
+# IDE / editors
+.idea/
+*.iml
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Runtime and generated local artifacts
+logs/
+*.log
+tmp/
+temp/
+backend.zip
+
+# Agent / code-intelligence local state
+.omx/
+.codex/
+.understand-anything/
+.gitnexus/
+.code-review-graph/

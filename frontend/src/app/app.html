@@ -1,0 +1,78 @@
+<div class="min-h-dvh bg-fog text-ink">
+  <header class="sticky top-0 z-20 border-b border-bank-mist bg-snow/95 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-[1200px] flex-col gap-4 px-5 py-4 lg:h-[52px] lg:flex-row lg:items-center lg:justify-between lg:py-0">
+      <div>
+        <p class="text-xs font-semibold text-graphite">Secure banking platform</p>
+        <h1 class="font-bank-display text-2xl font-bold tracking-normal text-ink">{{ title() }}</h1>
+      </div>
+
+      <nav class="flex flex-wrap gap-2" aria-label="Primary navigation">
+        @if (authService.isAuthenticated()) {
+          <a
+            routerLink="/dashboard"
+            routerLinkActive="bg-bank-mist text-ink"
+            class="rounded-bank-button px-4 py-2 text-sm font-normal text-ash transition-colors duration-200 hover:bg-bank-mist hover:text-ink"
+          >
+            Dashboard
+          </a>
+          <a
+            routerLink="/accounts"
+            routerLinkActive="bg-bank-mist text-ink"
+            class="rounded-bank-button px-4 py-2 text-sm font-normal text-ash transition-colors duration-200 hover:bg-bank-mist hover:text-ink"
+          >
+            Accounts
+          </a>
+          <a
+            routerLink="/transfer"
+            routerLinkActive="bg-bank-mist text-ink"
+            class="rounded-bank-button px-4 py-2 text-sm font-normal text-ash transition-colors duration-200 hover:bg-bank-mist hover:text-ink"
+          >
+            Transfer
+          </a>
+          <a
+            routerLink="/transactions"
+            routerLinkActive="bg-bank-mist text-ink"
+            class="rounded-bank-button px-4 py-2 text-sm font-normal text-ash transition-colors duration-200 hover:bg-bank-mist hover:text-ink"
+          >
+            Transactions
+          </a>
+          @if (authService.currentUser()?.role === 'ADMIN') {
+            <a
+              routerLink="/admin"
+              routerLinkActive="bg-bank-mist text-ink"
+              class="rounded-bank-button px-4 py-2 text-sm font-normal text-ash transition-colors duration-200 hover:bg-bank-mist hover:text-ink"
+            >
+              Admin
+            </a>
+          }
+          <button
+            type="button"
+            class="cursor-pointer rounded-bank-button bg-obsidian px-4 py-2 text-sm font-normal text-white transition-colors duration-200 hover:bg-ink focus:outline-none focus:ring-2 focus:ring-ash/20"
+            (click)="logout()"
+          >
+            Logout
+          </button>
+        } @else {
+          <a
+            routerLink="/login"
+            routerLinkActive="bg-bank-mist text-ink"
+            class="rounded-bank-button px-4 py-2 text-sm font-normal text-ash transition-colors duration-200 hover:bg-bank-mist hover:text-ink"
+          >
+            Login
+          </a>
+          <a
+            routerLink="/register"
+            routerLinkActive="bg-action-blue text-white"
+            class="rounded-bank-button bg-action-blue px-4 py-2 text-sm font-normal text-white transition-colors duration-200 hover:bg-link-blue focus:outline-none focus:ring-2 focus:ring-action-blue/20"
+          >
+            Register
+          </a>
+        }
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-[1200px] px-5 py-10 lg:py-16">
+    <router-outlet />
+  </main>
+</div>
