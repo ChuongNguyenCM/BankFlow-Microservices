@@ -17,6 +17,21 @@ services:
       timeout: 5s
       retries: 5
 
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: bankflow-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: "bankflow"
+      RABBITMQ_DEFAULT_PASS: "bankflow"
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   identity-service:
     image: maven:3.9.9-eclipse-temurin-21
     working_dir: /workspace/backend
@@ -70,7 +85,12 @@ services:
       BANKFLOW_INTERNAL_SERVICE_TOKEN: "local-internal-token"
       BANKFLOW_ACCOUNT_SERVICE_URL: "http://account-service:8081"
       BANKFLOW_FRAUD_SERVICE_URL: "http://fraud-service:8083"
-      BANKFLOW_AUDIT_SERVICE_URL: "http://audit-service:8084"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "bankflow"
+      SPRING_RABBITMQ_PASSWORD: "bankflow"
+      BANKFLOW_RABBITMQ_EXCHANGE: "bankflow.events"
+      BANKFLOW_RABBITMQ_AUDIT_ROUTING_KEY: "audit.log.created"
     ports:
       - "8082:8082"
     volumes:
@@ -83,8 +103,8 @@ services:
         condition: service_started
       fraud-service:
         condition: service_started
-      audit-service:
-        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   fraud-service:
     image: maven:3.9.9-eclipse-temurin-21
@@ -117,6 +137,13 @@ services:
       SPRING_DATASOURCE_PASSWORD: "bankflow"
       BANKFLOW_JWT_SECRET: "01234567890123456789012345678901"
       BANKFLOW_INTERNAL_SERVICE_TOKEN: "local-internal-token"
+      SPRING_RABBITMQ_HOST: "rabbitmq"
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "bankflow"
+      SPRING_RABBITMQ_PASSWORD: "bankflow"
+      BANKFLOW_RABBITMQ_EXCHANGE: "bankflow.events"
+      BANKFLOW_RABBITMQ_AUDIT_QUEUE: "audit.events"
+      BANKFLOW_RABBITMQ_AUDIT_ROUTING_KEY: "audit.log.created"
     ports:
       - "8084:8084"
     volumes:
@@ -124,6 +151,8 @@ services:
       - maven-cache:/root/.m2
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   gateway-service:

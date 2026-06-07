@@ -33,6 +33,16 @@ public class AuditLogService {
 		return toAuditLogResponse(saved);
 	}
 
+	@Transactional
+	public AuditLogResponse recordIfAbsent(AuditLogRequest request) {
+		if (request.correlationId() != null && !request.correlationId().isBlank()) {
+			return auditLogRepository.findByCorrelationId(request.correlationId())
+					.map(this::toAuditLogResponse)
+					.orElseGet(() -> record(request));
+		}
+		return record(request);
+	}
+
 	private AuditLogResponse toAuditLogResponse(AuditLog auditLog) {
 		return new AuditLogResponse(
 				auditLog.getId(),

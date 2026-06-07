@@ -1,12 +1,12 @@
 package com.bankflow.ledger.transaction;
 
 import com.bankflow.ledger.client.AccountClient;
-import com.bankflow.ledger.client.AuditClient;
 import com.bankflow.ledger.client.FraudClient;
 import com.bankflow.common.exception.BadRequestException;
 import com.bankflow.common.exception.ConflictException;
 import com.bankflow.common.exception.NotFoundException;
 import com.bankflow.ledger.common.security.CurrentUser;
+import com.bankflow.ledger.outbox.AuditOutboxService;
 import com.bankflow.ledger.transaction.dto.DepositRequest;
 import com.bankflow.ledger.transaction.dto.TransactionResponse;
 import com.bankflow.ledger.transaction.dto.TransferRequest;
@@ -37,20 +37,20 @@ public class TransactionService {
 	private final ReferenceNumberGenerator referenceNumberGenerator;
 	private final AccountClient accountClient;
 	private final FraudClient fraudClient;
-	private final AuditClient auditClient;
+	private final AuditOutboxService auditOutboxService;
 
 	public TransactionService(
 			TransactionRepository transactionRepository,
 			ReferenceNumberGenerator referenceNumberGenerator,
 			AccountClient accountClient,
 			FraudClient fraudClient,
-			AuditClient auditClient
+			AuditOutboxService auditOutboxService
 	) {
 		this.transactionRepository = transactionRepository;
 		this.referenceNumberGenerator = referenceNumberGenerator;
 		this.accountClient = accountClient;
 		this.fraudClient = fraudClient;
-		this.auditClient = auditClient;
+		this.auditOutboxService = auditOutboxService;
 	}
 
 	@Transactional
@@ -84,10 +84,10 @@ public class TransactionService {
 		try {
 			accountClient.credit(account.id(), amount, bearerToken, movementKey(normalizedKey, transaction, "credit"));
 			transaction.markSuccess();
-			recordAudit(currentUser.id(), "DEPOSIT_SUCCESS", "TRANSACTION", transaction.getId(), "Deposit completed", bearerToken);
+			recordAudit(currentUser.id(), "DEPOSIT_SUCCESS", "TRANSACTION", transaction.getId(), "Deposit completed");
 		} catch (RuntimeException exception) {
 			transaction.markFailed(shortReason(exception));
-			recordAudit(currentUser.id(), "DEPOSIT_FAILED", "TRANSACTION", transaction.getId(), transaction.getFailureReason(), bearerToken);
+			recordAudit(currentUser.id(), "DEPOSIT_FAILED", "TRANSACTION", transaction.getId(), transaction.getFailureReason());
 		}
 		return toTransactionResponse(transaction);
 	}
@@ -123,10 +123,10 @@ public class TransactionService {
 		try {
 			accountClient.debit(account.id(), amount, bearerToken, movementKey(normalizedKey, transaction, "debit"));
 			transaction.markSuccess();
-			recordAudit(currentUser.id(), "WITHDRAW_SUCCESS", "TRANSACTION", transaction.getId(), "Withdraw completed", bearerToken);
+			recordAudit(currentUser.id(), "WITHDRAW_SUCCESS", "TRANSACTION", transaction.getId(), "Withdraw completed");
 		} catch (RuntimeException exception) {
 			transaction.markFailed(shortReason(exception));
-			recordAudit(currentUser.id(), "WITHDRAW_FAILED", "TRANSACTION", transaction.getId(), transaction.getFailureReason(), bearerToken);
+			recordAudit(currentUser.id(), "WITHDRAW_FAILED", "TRANSACTION", transaction.getId(), transaction.getFailureReason());
 		}
 		return toTransactionResponse(transaction);
 	}
@@ -191,7 +191,7 @@ public class TransactionService {
 			debitSucceeded = true;
 			accountClient.credit(receiver.id(), amount, bearerToken, movementKey(normalizedKey, transaction, "receiver-credit"));
 			transaction.markSuccess();
-			recordAudit(currentUser.id(), "TRANSFER_SUCCESS", "TRANSACTION", transaction.getId(), "Transfer completed", bearerToken);
+			recordAudit(currentUser.id(), "TRANSFER_SUCCESS", "TRANSACTION", transaction.getId(), "Transfer completed");
 		} catch (RuntimeException exception) {
 			String reason = shortReason(exception);
 			if (debitSucceeded) {
@@ -203,7 +203,7 @@ public class TransactionService {
 				}
 			}
 			transaction.markFailed(reason);
-			recordAudit(currentUser.id(), "TRANSFER_FAILED", "TRANSACTION", transaction.getId(), transaction.getFailureReason(), bearerToken);
+			recordAudit(currentUser.id(), "TRANSFER_FAILED", "TRANSACTION", transaction.getId(), transaction.getFailureReason());
 		}
 		return toTransactionResponse(transaction);
 	}
@@ -332,19 +332,8 @@ public class TransactionService {
 		throw new IllegalStateException("Could not generate unique transaction reference");
 	}
 
-	private void recordAudit(Long actorUserId, String action, String entityType, Long entityId, String details, String bearerToken) {
-		try {
-			auditClient.record(new AuditClient.AuditLogRequest(
-					actorUserId,
-					action,
-					entityType,
-					entityId == null ? null : entityId.toString(),
-					details,
-					null
-			), bearerToken);
-		} catch (RuntimeException ignored) {
-			// TODO: Replace best-effort synchronous audit calls with outbox/events when the project adds async infrastructure.
-		}
+	private void recordAudit(Long actorUserId, String action, String entityType, Long entityId, String details) {
+		auditOutboxService.recordAudit(actorUserId, action, entityType, entityId, details);
 	}
 
 	private String shortReason(RuntimeException exception) {

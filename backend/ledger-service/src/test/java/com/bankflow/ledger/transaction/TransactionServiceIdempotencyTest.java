@@ -1,10 +1,10 @@
 package com.bankflow.ledger.transaction;
 
 import com.bankflow.ledger.client.AccountClient;
-import com.bankflow.ledger.client.AuditClient;
 import com.bankflow.ledger.client.FraudClient;
 import com.bankflow.common.exception.ConflictException;
 import com.bankflow.ledger.common.security.CurrentUser;
+import com.bankflow.ledger.outbox.AuditOutboxService;
 import com.bankflow.ledger.transaction.dto.DepositRequest;
 import com.bankflow.ledger.transaction.dto.TransactionResponse;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +31,7 @@ class TransactionServiceIdempotencyTest {
 	private final ReferenceNumberGenerator referenceNumberGenerator = mock(ReferenceNumberGenerator.class);
 	private final AccountClient accountClient = mock(AccountClient.class);
 	private final FraudClient fraudClient = mock(FraudClient.class);
-	private final AuditClient auditClient = mock(AuditClient.class);
+	private final AuditOutboxService auditOutboxService = mock(AuditOutboxService.class);
 
 	private TransactionService transactionService;
 
@@ -42,7 +42,7 @@ class TransactionServiceIdempotencyTest {
 				referenceNumberGenerator,
 				accountClient,
 				fraudClient,
-				auditClient
+				auditOutboxService
 		);
 	}
 
@@ -83,6 +83,7 @@ class TransactionServiceIdempotencyTest {
 		assertThat(second.referenceNumber()).isEqualTo("TX-1");
 		verify(accountClient, times(1)).credit(10L, new BigDecimal("25.00"), "token", "deposit-key:TX-1:credit");
 		verify(accountClient, times(1)).getAccount(10L, "token");
+		verify(auditOutboxService, times(1)).recordAudit(7L, "DEPOSIT_SUCCESS", "TRANSACTION", 55L, "Deposit completed");
 	}
 
 	@Test
@@ -109,7 +110,7 @@ class TransactionServiceIdempotencyTest {
 		assertThatThrownBy(() -> transactionService.deposit(currentUser, "token", "deposit-key", request))
 				.isInstanceOf(ConflictException.class)
 				.hasMessage("Idempotency key was already used with a different request");
-		verifyNoInteractions(accountClient, fraudClient, auditClient);
+		verifyNoInteractions(accountClient, fraudClient, auditOutboxService);
 	}
 
 	private String hashForDeposit(BigDecimal amount, String description) {
