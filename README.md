@@ -28,6 +28,11 @@ Persistence:
 - Flyway migrations live under each service's `src/main/resources/db/migration`.
 - The PostgreSQL init scripts create one database per backend service.
 
+Observability:
+
+- Prometheus scrapes Spring Boot actuator metrics from `/actuator/prometheus`.
+- Grafana is provisioned with Prometheus as the default datasource.
+
 ## Key API Notes
 
 - Frontend traffic should use the gateway: `http://localhost:8085/api/...`.
@@ -69,6 +74,8 @@ Useful URLs:
 - Ledger service: `http://localhost:8082`
 - Fraud service: `http://localhost:8083`
 - Audit service: `http://localhost:8084`
+- Prometheus: `http://localhost:9090`
+- Grafana: `http://localhost:3000` with `admin` / `admin`
 
 ## Run Locally
 

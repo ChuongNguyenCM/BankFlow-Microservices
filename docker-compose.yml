@@ -197,6 +197,51 @@ services:
       gateway-service:
         condition: service_started
 
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: bankflow-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/usr/share/prometheus/console_libraries"
+      - "--web.console.templates=/usr/share/prometheus/consoles"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      identity-service:
+        condition: service_started
+      account-service:
+        condition: service_started
+      ledger-service:
+        condition: service_started
+      fraud-service:
+        condition: service_started
+      audit-service:
+        condition: service_started
+      gateway-service:
+        condition: service_started
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: bankflow-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: "admin"
+      GF_SECURITY_ADMIN_PASSWORD: "admin"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./docker/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      prometheus:
+        condition: service_started
+
 volumes:
   postgres-data:
   maven-cache:
+  prometheus-data:
+  grafana-data:
