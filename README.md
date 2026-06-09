@@ -20,6 +20,7 @@ Backend:
 - `backend/fraud-service` - transfer risk assessment and admin fraud alert review on port `8083`.
 - `backend/audit-service` - audit log recording and admin audit log review on port `8084`.
 - `backend/gateway-service` - Spring Cloud Gateway MVC routes and rate limiting on port `8085`.
+- `nginx` - Docker Compose edge proxy on port `80`, forwarding to the gateway.
 
 Persistence:
 
@@ -61,6 +62,7 @@ docker compose up --build
 Useful URLs:
 
 - Frontend dev server, when started separately: `http://localhost:4200`
+- NGINX edge proxy: `http://localhost`
 - Gateway: `http://localhost:8085`
 - Identity service: `http://localhost:8080`
 - Account service: `http://localhost:8081`

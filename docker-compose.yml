@@ -186,6 +186,17 @@ services:
       audit-service:
         condition: service_started
 
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: bankflow-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      gateway-service:
+        condition: service_started
+
 volumes:
   postgres-data:
   maven-cache:
