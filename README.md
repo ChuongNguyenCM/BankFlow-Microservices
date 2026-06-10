@@ -32,6 +32,8 @@ Observability:
 
 - Prometheus scrapes Spring Boot actuator metrics from `/actuator/prometheus`.
 - Grafana is provisioned with Prometheus as the default datasource.
+- OpenTelemetry traces are exported to an OpenTelemetry Collector.
+- The collector exports traces to both Jaeger and Tempo.
 
 ## Key API Notes
 
@@ -76,6 +78,8 @@ Useful URLs:
 - Audit service: `http://localhost:8084`
 - Prometheus: `http://localhost:9090`
 - Grafana: `http://localhost:3000` with `admin` / `admin`
+- Jaeger UI: `http://localhost:16686`
+- Tempo API: `http://localhost:3200`
 
 ## Run Locally
 

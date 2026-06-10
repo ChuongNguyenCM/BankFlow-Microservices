@@ -43,6 +43,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: "bankflow"
       BANKFLOW_JWT_SECRET: "01234567890123456789012345678901"
       BANKFLOW_JWT_EXPIRATION_MINUTES: "60"
+      MANAGEMENT_OTLP_TRACING_ENDPOINT: "http://otel-collector:4318/v1/traces"
+      MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
     ports:
       - "8080:8080"
     volumes:
@@ -51,6 +53,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      otel-collector:
+        condition: service_started
 
   account-service:
     image: maven:3.9.9-eclipse-temurin-21
@@ -63,6 +67,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: "bankflow"
       BANKFLOW_JWT_SECRET: "01234567890123456789012345678901"
       BANKFLOW_INTERNAL_SERVICE_TOKEN: "local-internal-token"
+      MANAGEMENT_OTLP_TRACING_ENDPOINT: "http://otel-collector:4318/v1/traces"
+      MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
     ports:
       - "8081:8081"
     volumes:
@@ -71,6 +77,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      otel-collector:
+        condition: service_started
 
   ledger-service:
     image: maven:3.9.9-eclipse-temurin-21
@@ -91,6 +99,8 @@ services:
       SPRING_RABBITMQ_PASSWORD: "bankflow"
       BANKFLOW_RABBITMQ_EXCHANGE: "bankflow.events"
       BANKFLOW_RABBITMQ_AUDIT_ROUTING_KEY: "audit.log.created"
+      MANAGEMENT_OTLP_TRACING_ENDPOINT: "http://otel-collector:4318/v1/traces"
+      MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
     ports:
       - "8082:8082"
     volumes:
@@ -105,6 +115,8 @@ services:
         condition: service_started
       rabbitmq:
         condition: service_healthy
+      otel-collector:
+        condition: service_started
 
   fraud-service:
     image: maven:3.9.9-eclipse-temurin-21
@@ -117,6 +129,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: "bankflow"
       BANKFLOW_JWT_SECRET: "01234567890123456789012345678901"
       BANKFLOW_INTERNAL_SERVICE_TOKEN: "local-internal-token"
+      MANAGEMENT_OTLP_TRACING_ENDPOINT: "http://otel-collector:4318/v1/traces"
+      MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
     ports:
       - "8083:8083"
     volumes:
@@ -125,6 +139,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      otel-collector:
+        condition: service_started
 
   audit-service:
     image: maven:3.9.9-eclipse-temurin-21
@@ -144,6 +160,8 @@ services:
       BANKFLOW_RABBITMQ_EXCHANGE: "bankflow.events"
       BANKFLOW_RABBITMQ_AUDIT_QUEUE: "audit.events"
       BANKFLOW_RABBITMQ_AUDIT_ROUTING_KEY: "audit.log.created"
+      MANAGEMENT_OTLP_TRACING_ENDPOINT: "http://otel-collector:4318/v1/traces"
+      MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
     ports:
       - "8084:8084"
     volumes:
@@ -154,6 +172,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      otel-collector:
+        condition: service_started
 
   gateway-service:
     image: maven:3.9.9-eclipse-temurin-21
@@ -169,6 +189,8 @@ services:
       BANKFLOW_GATEWAY_RATE_LIMIT_CAPACITY: "100"
       BANKFLOW_GATEWAY_RATE_LIMIT_PERIOD: "1m"
       BANKFLOW_GATEWAY_RATE_LIMIT_TOKENS: "1"
+      MANAGEMENT_OTLP_TRACING_ENDPOINT: "http://otel-collector:4318/v1/traces"
+      MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
     ports:
       - "8085:8085"
     volumes:
@@ -184,6 +206,8 @@ services:
       fraud-service:
         condition: service_started
       audit-service:
+        condition: service_started
+      otel-collector:
         condition: service_started
 
   nginx:
@@ -224,6 +248,41 @@ services:
       gateway-service:
         condition: service_started
 
+  jaeger:
+    image: jaegertracing/all-in-one:1.63.0
+    container_name: bankflow-jaeger
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    container_name: bankflow-tempo
+    command:
+      - "-config.file=/etc/tempo.yml"
+    ports:
+      - "3200:3200"
+    volumes:
+      - ./docker/monitoring/tempo/tempo.yml:/etc/tempo.yml:ro
+      - tempo-data:/var/tempo
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.116.1
+    container_name: bankflow-otel-collector
+    command:
+      - "--config=/etc/otel-collector.yml"
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - ./docker/monitoring/otel-collector/otel-collector.yml:/etc/otel-collector.yml:ro
+    depends_on:
+      jaeger:
+        condition: service_started
+      tempo:
+        condition: service_started
+
   grafana:
     image: grafana/grafana:11.4.0
     container_name: bankflow-grafana
@@ -239,9 +298,14 @@ services:
     depends_on:
       prometheus:
         condition: service_started
+      tempo:
+        condition: service_started
+      jaeger:
+        condition: service_started
 
 volumes:
   postgres-data:
   maven-cache:
   prometheus-data:
   grafana-data:
+  tempo-data:
